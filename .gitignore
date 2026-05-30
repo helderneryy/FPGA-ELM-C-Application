@@ -1,0 +1,28 @@
+# Arquivos gerados pelo Quartus
+db/
+incremental_db/
+simulation/
+greybox_tmp/
+
+# Arquivos temporários
+*.bak
+*.log
+*.tmp
+*.smsg
+*.done
+*.jdi
+
+# Arquivos de relatório
+*.rpt
+
+# Arquivos de programação
+*.pof
+*.jic
+*.rbf
+
+# Arquivos do SignalTap
+*.stp
+
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db
