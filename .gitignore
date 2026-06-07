@@ -1,28 +1,23 @@
-# Arquivos gerados pelo Quartus
+# Quartus
 db/
 incremental_db/
-simulation/
-greybox_tmp/
+output_files/
 
 # Arquivos temporários
+*.flock
 *.bak
-*.log
 *.tmp
-*.smsg
-*.done
-*.jdi
 
-# Arquivos de relatório
+# Relatórios
 *.rpt
+*.summary
+*.smsg
 
-# Arquivos de programação
-*.pof
-*.jic
-*.rbf
+# Arquivos gerados
+*.jdi
+*.sof
+*.done
 
-# Arquivos do SignalTap
-*.stp
-
-# Arquivos do sistema operacional
-.DS_Store
+# Windows
 Thumbs.db
+Desktop.ini
