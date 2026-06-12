@@ -1,6 +1,7 @@
 # Classificador de Dígitos Numéricos com ELM em FPGA — Interface HPS–FPGA
 
 **Problema 2026.1 – Sistemas Digitais (TEC499)**
+
 **Universidade Estadual de Feira de Santana (UEFS)**
 
 [![DE1-SoC](https://img.shields.io/badge/Platform-DE1--SoC-blue.svg)](https://www.terasic.com.tw/cgi-bin/page/archive.pl?Language=English&No=836)
@@ -8,7 +9,9 @@
 [![ARM](https://img.shields.io/badge/ARM-Cortex--A9-green.svg)](https://developer.arm.com/ip-products/processors/cortex-a/cortex-a9)
 [![C](https://img.shields.io/badge/Language-C-lightblue.svg)](https://devdocs.io/c/)
 
-Sobre o Projeto
+# Sumário 
+
+## 1.0 Sobre o Projeto
 
 Este projeto foi desenvolvido como parte do Problema 2026.1 da disciplina Sistemas Digitais (TEC499) da Universidade Estadual de Feira de Santana (UEFS). O objetivo central é construir um classificador de imagens de dígitos numéricos embarcado em um SoC heterogêneo (ARM + FPGA), conectando na prática os conceitos de arquitetura de computadores, aceleração por hardware e interface sistema operacional/hardware.
 
@@ -16,7 +19,9 @@ O projeto é construído de forma progressiva ao longo de três marcos, onde cad
 
 O sistema recebe uma imagem 28×28 pixels em escala de cinza representando um dígito (0–9), processa a classificação através de uma rede neural ELM (Extreme Learning Machine) acelerada na FPGA, e retorna o dígito previsto.
 
-2.1 Contexto
+## 2.0 Declaração do Problema e Requisitos
+
+### 2.1 Contexto
 
 O Marco 3 representa a etapa final do projeto, onde todo o trabalho desenvolvido nos marcos anteriores é integrado em uma aplicação completa e utilizável. O desafio aqui não é mais construir o hardware ou o driver, mas sim criar uma interface que conecte o usuário ao sistema de forma intuitiva e funcional.
 
