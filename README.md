@@ -1,7 +1,6 @@
 # Classificador de Dígitos Numéricos com ELM em FPGA — Interface HPS–FPGA
 
 **Problema 2026.1 – Sistemas Digitais (TEC499)**
-
 **Universidade Estadual de Feira de Santana (UEFS)**
 
 [![DE1-SoC](https://img.shields.io/badge/Platform-DE1--SoC-blue.svg)](https://www.terasic.com.tw/cgi-bin/page/archive.pl?Language=English&No=836)
@@ -10,16 +9,28 @@
 [![C](https://img.shields.io/badge/Language-C-lightblue.svg)](https://devdocs.io/c/)
 
 # Sumário 
+- [1. Sobre o Projeto](#1-sobre-o-projeto)
+- [2. Declaração do Problema e Requisitos](#2-declaração-do-problema-e-requisitos)
+  - [2.1 Contexto](#21-contexto)
+  - [2.2 Requisitos Funcionais](#22-requisitos-funcionais)
 
-## 1.0 Sobre o Projeto
+---
+
+<details>
+<summary><h2> 1. Sobre o Projeto</h2></summary>
+## 1. Sobre o Projeto
 
 Este projeto foi desenvolvido como parte do Problema 2026.1 da disciplina Sistemas Digitais (TEC499) da Universidade Estadual de Feira de Santana (UEFS). O objetivo central é construir um classificador de imagens de dígitos numéricos embarcado em um SoC heterogêneo (ARM + FPGA), conectando na prática os conceitos de arquitetura de computadores, aceleração por hardware e interface sistema operacional/hardware.
 
 O projeto é construído de forma progressiva ao longo de três marcos, onde cada um expande o anterior: o primeiro estabelece o núcleo de inferência em hardware, o segundo integra esse núcleo ao sistema operacional Linux via driver em Assembly, e o terceiro entrega a aplicação final com interface completa para o usuário. Este repositório documenta o sistema completo, com foco especial no Marco 3.
 
 O sistema recebe uma imagem 28×28 pixels em escala de cinza representando um dígito (0–9), processa a classificação através de uma rede neural ELM (Extreme Learning Machine) acelerada na FPGA, e retorna o dígito previsto.
-
-## 2.0 Declaração do Problema e Requisitos
+ 
+ ---
+ 
+<details>
+<summary><h2> 2. Declaração do Problema e Requisitos</h2></summary>
+## 2. Declaração do Problema e Requisitos
 
 ### 2.1 Contexto
 
