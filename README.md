@@ -14,7 +14,7 @@
   - [2.1 Contexto](#21-contexto)
   - [2.2 Requisitos Funcionais](#22-requisitos-funcionais)
 
----
+
 
 <details>
 <summary><h2> 1. Sobre o Projeto</h2></summary>
@@ -26,7 +26,7 @@ O projeto é construído de forma progressiva ao longo de três marcos, onde cad
 O sistema recebe uma imagem 28×28 pixels em escala de cinza representando um dígito (0–9), processa a classificação através de uma rede neural ELM (Extreme Learning Machine) acelerada na FPGA, e retorna o dígito previsto.
 
  </details>
- ---
+
  
 <details>
 <summary><h2> 2. Declaração do Problema e Requisitos</h2></summary>
@@ -44,5 +44,19 @@ Toda a parte visual, tanto a exibição das imagens quanto a interface de desenh
 A tabela a seguir lista todos os requisitos funcionais do sistema e seus respectivos status de implementação:
 
 IMG
+
+</details>
+
+
+<details>
+<summary><h2> 3. Arquitetura da Solução</h2></summary>
+
+### 3.1 Visão Geral
+
+O sistema é composto por três camadas que trabalham em conjunto para realizar a classificação de dígitos. A camada mais próxima do usuário é a aplicação em C, responsável por gerenciar os modos de operação, capturar entradas e exibir os resultados via VGA. Abaixo dela está o driver em Assembly ARM, que faz a ponte entre o software e o hardware, controlando o co-processador via MMIO. Na base do sistema está o co-processador ELM implementado na FPGA, onde a inferência da rede neural é de fato executada.
+
+Essa divisão em camadas garante que cada parte do sistema tenha uma responsabilidade bem definida, tornando o projeto mais organizado, fácil de manter e de expandir. A figura abaixo ilustra essa organização:
+
+IMG 
 
 </details>
