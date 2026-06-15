@@ -59,4 +59,12 @@ Essa divisão em camadas garante que cada parte do sistema tenha uma responsabil
 
 IMG 
 
+Ao longo do Marco 3, algumas decisões de projeto foram tomadas para que essa integração funcionasse de forma estável. O driver do IP-Core VGA foi implementado em C em vez de Assembly porque lida com lógica mais complexa, como loops de renderização, leitura de dispositivos de entrada e cálculos de mapeamento de coordenadas. Dessa forma, o Assembly ficou restrito à comunicação direta com o hardware via MMIO, que é onde ele se destaca.
+
+Para leitura de imagens PNG, a escolha foi a biblioteca stb_image.h, um arquivo único que não exige instalação de pacotes externos na placa. Ela carrega a imagem, converte automaticamente para escala de cinza e entrega os 784 bytes prontos para o co-processador. A comunicação com o IP-Core VGA seguiu o mesmo padrão de projeto do co-processador, usando três PIOs independentes na ponte Lightweight HPS-FPGA: um para os dados do pixel empacotados em 32 bits, um para os sinais de controle e um para o sinal de retorno done.
+
+No modo de inferência por arquivo, a escala de exibição foi fixada em 6x, ampliando a imagem de 28×28 para 168×168 pixels na tela. No modo de desenho, a escala foi aumentada para 8x, gerando uma área de 224×224 pixels, o que dá mais conforto ao usuário na hora de traçar os dígitos com o mouse. Em ambos os casos, o mapeamento matemático garante que o canvas exibido na tela e a matriz 28×28 enviada ao co-processador estejam sempre em sincronia, sem distorções.
+
+A leitura do mouse foi feita via /dev/input/mouse0 em modo não-bloqueante, evitando que o loop de desenho travasse enquanto aguardava movimentos. O cursor foi implementado como uma cruz vermelha com clipping nos limites da área de desenho, impedindo que suas pontas deixassem rastros fora do canvas. Para garantir que o buffer do desenho nunca fosse sobrescrito pelo carregamento de um arquivo PNG, a inferência do modo desenho e a inferência por arquivo foram separadas em funções distintas. Por fim, uma pequena espera foi adicionada entre o envio do sinal de start e o início do polling, resolvendo uma condição de corrida causada pela diferença de velocidade entre o processador ARM e o clock da FPGA.
+
 </details>
