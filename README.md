@@ -16,7 +16,8 @@
 - [3. Arquitetura da Solução](#3-arquitetura-da-solução)
   - [3.1 Visão Geral](#31-visão-geral)
   - [3.2 Fluxo de Dados e Controle](#32-fluxo-de-dados-e-controle)
-
+- [4. Manual do Sistema](#4-manual-do-sistema)
+  - [4.1 Aplicação C](#41-aplicação-c)
 
 
 <details>
@@ -71,7 +72,7 @@ No modo de inferência por arquivo, a escala de exibição foi fixada em 6x, amp
 A leitura do mouse foi feita via /dev/input/mouse0 em modo não-bloqueante, evitando que o loop de desenho travasse enquanto aguardava movimentos. O cursor foi implementado como uma cruz vermelha com clipping nos limites da área de desenho, impedindo que suas pontas deixassem rastros fora do canvas. Para garantir que o buffer do desenho nunca fosse sobrescrito pelo carregamento de um arquivo PNG, a inferência do modo desenho e a inferência por arquivo foram separadas em funções distintas. Por fim, uma pequena espera foi adicionada entre o envio do sinal de start e o início do polling, resolvendo uma condição de corrida causada pela diferença de velocidade entre o processador ARM e o clock da FPGA.
 
 
-3.2 Fluxo de Dados e Controle
+### 3.2 Fluxo de Dados e Controle
 
 O fluxo de dados do sistema varia conforme o modo de operação escolhido pelo usuário, mas em todos os casos o destino final é o mesmo: a imagem 28×28 pixels chega ao co-processador ELM, que executa a inferência e devolve o dígito previsto.
 
@@ -80,5 +81,22 @@ No modo de inferência por arquivo, o usuário informa o caminho de uma imagem P
 No modo de desenho, o fluxo começa com o usuário traçando o dígito na tela com o mouse. Cada movimento capturado via /dev/input/mouse0 atualiza o canvas de 224×224 pixels exibido no monitor e, ao mesmo tempo, atualiza a matriz interna 28×28 através do mapeamento matemático inverso. Quando o usuário confirma o desenho, essa matriz é enviada ao co-processador para inferência.
 
 Do ponto de vista do controle, a sequência de comandos entre as camadas segue sempre a mesma lógica independente do modo. A aplicação C inicia o fluxo chamando as funções do driver Assembly, que escrevem os dados diretamente nos registradores mapeados em memória via MMIO na ponte Lightweight HPS-FPGA. Em seguida, a aplicação aciona o sinal de start do co-processador e entra em polling, aguardando o sinal de done que confirma o fim da inferência. Para evitar uma condição de corrida causada pela diferença de velocidade entre o processador ARM e o clock da FPGA, uma pequena espera é inserida entre o envio do start e o início do polling. Quando o done é detectado, a aplicação lê o resultado e o exibe no terminal.
+
+</details>
+
+
+<details>
+<summary><h2> 4. Manual do Sistema</h2></summary>
+
+O co-processador ELM utilizado neste projeto foi desenvolvido e disponibilizado pelo monitor, e sua documentação completa pode ser consultada aqui. O driver Linux em Assembly, responsável pela comunicação entre o HPS e o co-processador via MMIO, foi desenvolvido no Marco 2 e está documentado em seu respectivo repositório.
+
+### 4.1 Aplicação C
+
+A aplicação foi desenvolvida em linguagem C e representa a camada de software que conecta o usuário ao sistema de classificação. Ela oferece uma interface via menu interativo no terminal com 15 opções, cobrindo desde a inicialização do hardware até os três modos de operação principais.
+
+O modo de inferência por arquivo, acionado pela opção 1, executa o pipeline completo de forma automática: inicializa o hardware, carrega a imagem PNG usando a biblioteca stb_image.h, exibe a imagem no monitor via driver VGA e envia os dados ao co-processador junto com os pesos, bias e beta. Após o envio do sinal de start, a aplicação aguarda o retorno via polling e exibe o dígito predito no terminal.
+
+O modo de desenho, acionado pela opção 15, abre um canvas interativo no monitor onde o usuário pode desenhar o dígito com o mouse. O botão esquerdo pinta pixels com um pincel 2×2 na matriz interna 28×28, o botão direito limpa o canvas, e qualquer tecla encerra o modo e envia o desenho ao co-processador para inferência. O cursor é exibido como uma cruz vermelha que permanece sempre dentro dos limites do canvas, graças ao clipping aplicado nos limites da área de desenho.
+As opções de 2 a 14 oferecem controle granular sobre cada etapa do pipeline, permitindo inicializar, resetar e fechar o hardware individualmente, além de enviar cada componente do modelo separadamente e limpar a tela do monitor.
 
 </details>
