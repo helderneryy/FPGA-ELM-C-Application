@@ -13,6 +13,9 @@
 - [2. Declaração do Problema e Requisitos](#2-declaração-do-problema-e-requisitos)
   - [2.1 Contexto](#21-contexto)
   - [2.2 Requisitos Funcionais](#22-requisitos-funcionais)
+- [3. Arquitetura da Solução](#3-arquitetura-da-solução)
+  - [3.1 Visão Geral](#31-visão-geral)
+  - [3.2 Fluxo de Dados e Controle](#32-fluxo-de-dados-e-controle)
 
 
 
@@ -66,5 +69,16 @@ Para leitura de imagens PNG, a escolha foi a biblioteca stb_image.h, um arquivo 
 No modo de inferência por arquivo, a escala de exibição foi fixada em 6x, ampliando a imagem de 28×28 para 168×168 pixels na tela. No modo de desenho, a escala foi aumentada para 8x, gerando uma área de 224×224 pixels, o que dá mais conforto ao usuário na hora de traçar os dígitos com o mouse. Em ambos os casos, o mapeamento matemático garante que o canvas exibido na tela e a matriz 28×28 enviada ao co-processador estejam sempre em sincronia, sem distorções.
 
 A leitura do mouse foi feita via /dev/input/mouse0 em modo não-bloqueante, evitando que o loop de desenho travasse enquanto aguardava movimentos. O cursor foi implementado como uma cruz vermelha com clipping nos limites da área de desenho, impedindo que suas pontas deixassem rastros fora do canvas. Para garantir que o buffer do desenho nunca fosse sobrescrito pelo carregamento de um arquivo PNG, a inferência do modo desenho e a inferência por arquivo foram separadas em funções distintas. Por fim, uma pequena espera foi adicionada entre o envio do sinal de start e o início do polling, resolvendo uma condição de corrida causada pela diferença de velocidade entre o processador ARM e o clock da FPGA.
+
+
+3.2 Fluxo de Dados e Controle
+
+O fluxo de dados do sistema varia conforme o modo de operação escolhido pelo usuário, mas em todos os casos o destino final é o mesmo: a imagem 28×28 pixels chega ao co-processador ELM, que executa a inferência e devolve o dígito previsto.
+
+No modo de inferência por arquivo, o usuário informa o caminho de uma imagem PNG pelo menu. A aplicação C carrega o arquivo usando a biblioteca stb_image.h, que já entrega os 784 bytes em escala de cinza prontos para uso. Esses bytes são enviados ao co-processador via driver Assembly, enquanto a imagem ampliada em 6x é renderizada simultaneamente no monitor pelo driver VGA.
+
+No modo de desenho, o fluxo começa com o usuário traçando o dígito na tela com o mouse. Cada movimento capturado via /dev/input/mouse0 atualiza o canvas de 224×224 pixels exibido no monitor e, ao mesmo tempo, atualiza a matriz interna 28×28 através do mapeamento matemático inverso. Quando o usuário confirma o desenho, essa matriz é enviada ao co-processador para inferência.
+
+Do ponto de vista do controle, a sequência de comandos entre as camadas segue sempre a mesma lógica independente do modo. A aplicação C inicia o fluxo chamando as funções do driver Assembly, que escrevem os dados diretamente nos registradores mapeados em memória via MMIO na ponte Lightweight HPS-FPGA. Em seguida, a aplicação aciona o sinal de start do co-processador e entra em polling, aguardando o sinal de done que confirma o fim da inferência. Para evitar uma condição de corrida causada pela diferença de velocidade entre o processador ARM e o clock da FPGA, uma pequena espera é inserida entre o envio do start e o início do polling. Quando o done é detectado, a aplicação lê o resultado e o exibe no terminal.
 
 </details>
