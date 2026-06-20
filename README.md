@@ -18,8 +18,11 @@
   - [3.2 Fluxo de Dados e Controle](#32-fluxo-de-dados-e-controle)
 - [4. Manual do Sistema](#4-manual-do-sistema)
   - [4.1 Aplicação C](#41-aplicação-c)
-
-
+  - [4.2 Driver VGA](#42-driver-vga)
+- [5. Manual do Usuário](#5-manual-do-usuário)
+  - [5.1 Requisitos de Hardware e Software](#51-requisitos-de-hardware-e-software)
+  - [5.2 Compilação e Execução](#52-compilação-e-execução)
+  - [5.3 Como Usar Cada Modo](#53-como-usar-cada-modo)
 <details>
 <summary><h2> 1. Sobre o Projeto</h2></summary>
 
@@ -109,5 +112,33 @@ A comunicação com o hardware é feita via MMIO, onde a função vga_iniciar() 
 Cada pixel é enviado ao controlador como uma palavra de 32 bits que empacota as coordenadas X e Y junto com os componentes de cor no formato RGB 3-3-2 (3 bits para vermelho, 3 para verde e 2 para azul). Após a escrita no registrador de dados, o driver aciona o sinal de write e aguarda o done do controlador via polling antes de prosseguir, garantindo o handshake correto entre o processador e a FPGA.
 
 O módulo expõe seis funções para a aplicação. As funções vga_iniciar() e vga_fechar() gerenciam o ciclo de vida do mapeamento de memória. A função vga_reset() reinicia a máquina de estados do controlador enviando um pulso no registrador de sinais. A função vga_limpar_tela() preenche todos os pixels da tela com uma cor sólida. A função vga_desenhar_imagem_mnist() renderiza um buffer 28×28 ampliado em 8x (224×224 pixels) no centro da tela, convertendo cada tom de cinza para o formato RGB reduzido do IP-Core. Por fim, a função vga_modo_desenho() ativa o canvas interativo, onde a leitura do mouse em modo não-bloqueante e a atualização seletiva de pixels permitem que o usuário desenhe em tempo real sem flicker na tela.
+
+</details>
+
+<details>
+<summary><h2> 5. Manual do Usuário</h2></summary>
+
+### 5.1 Requisitos de Hardware e Software
+
+Para executar o sistema, são necessários os seguintes componentes de hardware: placa DE1-SoC com o projeto Quartus gravado na FPGA, monitor com entrada VGA, mouse USB conectado à placa e cabo serial ou SSH para acesso ao terminal Linux.
+
+Do lado do software, o sistema operacional Linux deve estar rodando no HPS da placa, com o compilador GCC com suporte à arquitetura ARM instalado e acesso root para mapeamento de memória via /dev/mem.
+
+### 5.2 Compilação e Execução
+
+Com os arquivos do projeto transferidos para a placa, basta executar os seguintes comandos no terminal:
+make build
+make run
+O comando make build compila os três módulos do projeto (main.c, funcoes.s e vga_driver.c) e gera o executável. O comando make run executa o programa com permissões de superusuário, necessárias para o acesso ao /dev/mem. Para limpar os arquivos compilados, basta usar make clean.
+
+### 5.3 Como Usar Cada Modo
+
+Ao iniciar, o programa inicializa automaticamente o hardware e exibe o menu com 13 opções. Os três modos principais de operação são:
+
+Para classificar uma imagem PNG, selecione a opção 1. O sistema carrega a imagem do caminho configurado, exibe no monitor via VGA e executa a inferência completa, retornando o dígito predito no terminal. O caminho da imagem pode ser alterado pela opção 9.
+
+Para desenhar um dígito com o mouse, selecione a opção 7. O canvas interativo abre no monitor e o cursor aparece como uma cruz vermelha. Arraste com o botão esquerdo para pintar, clique com o botão direito para limpar e pressione qualquer tecla para encerrar. Ao sair, o sistema aplica um filtro de suavização e executa a inferência automaticamente.
+
+Para executar o benchmark, selecione a opção 8. O sistema processa todas as imagens PNG organizadas em subpastas numeradas de 0 a 9 dentro do diretório configurado e exibe as métricas de desempenho no terminal. Os resultados também são salvos em benchmark_log.csv e sumario.txt. O caminho raiz do benchmark pode ser alterado pela opção 13.
 
 </details>
