@@ -142,3 +142,20 @@ Para desenhar um dígito com o mouse, selecione a opção 7. O canvas interativo
 Para executar o benchmark, selecione a opção 8. O sistema processa todas as imagens PNG organizadas em subpastas numeradas de 0 a 9 dentro do diretório configurado e exibe as métricas de desempenho no terminal. Os resultados também são salvos em benchmark_log.csv e sumario.txt. O caminho raiz do benchmark pode ser alterado pela opção 13.
 
 </details>
+
+
+<details>
+<summary><h2> 6. Testes e Validação</h2></summary>
+
+Para garantir a confiabilidade do sistema, uma série de testes foi realizada ao longo do desenvolvimento, cobrindo tanto cenários de falha quanto a acurácia do classificador.
+
+O primeiro teste realizado foi tentar executar uma inferência sem enviar os pesos ao co-processador. O objetivo era verificar se o sistema produzia um resultado incorreto silenciosamente ou se havia alguma proteção. Confirmamos que, no modo automático, o pipeline carrega cada parâmetro em sequência e aborta se qualquer etapa falhar, impedindo que a inferência rode com dados incompletos na BRAM.
+
+Em seguida, testamos o carregamento de uma imagem com dimensões diferentes de 28×28. Queríamos garantir que o sistema não tentasse enviar dados com tamanho incorreto ao co-processador, o que poderia corromper a BRAM. A validação na função de leitura rejeita a imagem e informa as dimensões recebidas.
+Também testamos fornecer um caminho de arquivo inexistente para verificar se o programa travava ou se tratava o erro de forma adequada. O sistema detecta a falha na abertura do arquivo e exibe uma mensagem de erro sem prosseguir.
+
+No modo de desenho, verificamos se o cursor conseguia ultrapassar os limites do canvas, o que poderia causar escrita em posições inválidas da memória. O clipping implementado nas quatro bordas impede que isso aconteça. Testamos também o botão direito para confirmar que ele realmente limpava tanto o buffer interno quanto o canvas no monitor, garantindo que o próximo desenho partisse de um estado limpo.
+
+Para validar a acurácia do classificador, utilizamos o modo benchmark com um dataset de imagens organizadas por classe. O objetivo era medir não apenas a taxa de acerto global, mas também identificar quais dígitos o modelo tinha mais dificuldade em classificar. As métricas calculadas incluem acurácia global e por dígito, latência média, desvio padrão e throughput. Os resultados detalhados são apresentados na seção seguinte.
+
+</details>
