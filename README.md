@@ -43,6 +43,8 @@ O sistema recebe uma imagem 28×28 pixels em escala de cinza representando um d�
 <details>
 <summary><h2> 2. Declaração do Problema e Requisitos</h2></summary>
 
+A seguir, o contexto em que o Marco 3 se insere dentro do projeto e os requisitos funcionais que guiaram o desenvolvimento da aplicação.
+
 ### 2.1 Contexto
 
 O Marco 3 representa a etapa final do projeto, onde todo o trabalho desenvolvido nos marcos anteriores é integrado em uma aplicação completa e utilizável. O desafio aqui não é mais construir o hardware ou o driver, mas sim criar uma interface que conecte o usuário ao sistema de forma intuitiva e funcional.
@@ -62,6 +64,8 @@ IMG
 
 <details>
 <summary><h2> 3. Arquitetura da Solução</h2></summary>
+
+Aqui é descrito como o sistema está organizado internamente, desde as camadas que o compõem até o caminho que os dados e comandos percorrem durante a operação.
 
 ### 3.1 Visão Geral
 
@@ -114,7 +118,11 @@ O driver VGA foi implementado em C (vga_driver.c) e é responsável por toda a c
 
 A comunicação com o hardware é feita via MMIO, onde a função vga_iniciar() abre o /dev/mem e mapeia a região dos registradores do controlador VGA no espaço de memória virtual do processo usando mmap. A partir daí, três ponteiros dão acesso direto aos registradores: um para os dados do pixel, um para os sinais de controle e um para o status de retorno.
 
-Cada pixel é enviado ao controlador como uma palavra de 32 bits que empacota as coordenadas X e Y junto com os componentes de cor no formato RGB 3-3-2 (3 bits para vermelho, 3 para verde e 2 para azul). Após a escrita no registrador de dados, o driver aciona o sinal de write e aguarda o done do controlador via polling antes de prosseguir, garantindo o handshake correto entre o processador e a FPGA.
+Cada pixel é enviado ao controlador como uma palavra de 32 bits que empacota as coordenadas X e Y junto com os componentes de cor no formato RGB 3-3-2. O layout da palavra é:
+
+IMG
+
+Por isso as cores têm resolução limitada: R e G vão de 0 a 7, enquanto B vai de 0 a 3. Após a escrita no registrador de dados, o driver aciona o sinal de write e aguarda o done do controlador via polling antes de prosseguir, garantindo o handshake correto entre o processador e a FPGA.
 
 O módulo expõe seis funções para a aplicação. As funções vga_iniciar() e vga_fechar() gerenciam o ciclo de vida do mapeamento de memória. A função vga_reset() reinicia a máquina de estados do controlador enviando um pulso no registrador de sinais. A função vga_limpar_tela() preenche todos os pixels da tela com uma cor sólida. A função vga_desenhar_imagem_mnist() renderiza um buffer 28×28 ampliado em 8x (224×224 pixels) no centro da tela, convertendo cada tom de cinza para o formato RGB reduzido do IP-Core. Por fim, a função vga_modo_desenho() ativa o canvas interativo, onde a leitura do mouse em modo não-bloqueante e a atualização seletiva de pixels permitem que o usuário desenhe em tempo real sem flicker na tela.
 
@@ -122,6 +130,8 @@ O módulo expõe seis funções para a aplicação. As funções vga_iniciar() e
 
 <details>
 <summary><h2> 5. Manual do Usuário</h2></summary>
+
+Tudo o que é necessário para configurar, compilar e utilizar o sistema na placa DE1-SoC, desde os requisitos de hardware e software até o funcionamento de cada modo de operação.
 
 ### 5.1 Requisitos de Hardware e Software
 
