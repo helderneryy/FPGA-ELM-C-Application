@@ -174,3 +174,14 @@ O dígito com melhor desempenho foi o 1, com 97,44% de acurácia, o que é esper
 O baixo desvio padrão da latência confirma que o tempo de inferência é determinado predominantemente pelo clock da FPGA e pela lógica do co-processador, com influência mínima do software ou do barramento de comunicação.
 
 </details>
+
+<details>
+<summary><h2> 8. Uso de IA no Projeto</h2></summar
+
+Durante o desenvolvimento do projeto, ferramentas de inteligência artificial generativa foram utilizadas como apoio em pontos específicos do processo.
+
+A função de suavização (blur) aplicada no modo de desenho foi desenvolvida com auxílio de IA. A necessidade surgiu quando os primeiros testes mostraram que o traço binário do mouse, composto apenas por pixels com valor 0 ou 255, não se aproximava do padrão do dataset MNIST, onde os dígitos apresentam bordas suaves em tons de cinza. A IA ajudou a formular o filtro de média 3×3 que resolve esse problema.
+
+Além disso, a IA foi utilizada como ferramenta de consulta ao longo do desenvolvimento, auxiliando na resolução de dúvidas sobre mapeamento de memória via mmap, manipulação de dispositivos de entrada no Linux, empacotamento de dados em registradores e lógica de renderização no VGA.
+
+</details>
