@@ -23,6 +23,11 @@
   - [5.1 Requisitos de Hardware e Software](#51-requisitos-de-hardware-e-software)
   - [5.2 Compilação e Execução](#52-compilação-e-execução)
   - [5.3 Como Usar Cada Modo](#53-como-usar-cada-modo)
+- [6. Testes e Validação](#6-testes-e-validação)
+- [7. Resultados](#7-resultados)
+- [8. Uso de IA no Projeto](#8-uso-de-ia-no-projeto)
+- [9. Conclusão](#9-conclusão)
+- [10. Referências](#10-referências) 
 <details>
 <summary><h2> 1. Sobre o Projeto</h2></summary>
 
@@ -176,12 +181,33 @@ O baixo desvio padrão da latência confirma que o tempo de inferência é deter
 </details>
 
 <details>
-<summary><h2> 8. Uso de IA no Projeto</h2></summar
+<summary><h2> 8. Uso de IA no Projeto</h2></summary>
 
 Durante o desenvolvimento do projeto, ferramentas de inteligência artificial generativa foram utilizadas como apoio em pontos específicos do processo.
 
 A função de suavização (blur) aplicada no modo de desenho foi desenvolvida com auxílio de IA. A necessidade surgiu quando os primeiros testes mostraram que o traço binário do mouse, composto apenas por pixels com valor 0 ou 255, não se aproximava do padrão do dataset MNIST, onde os dígitos apresentam bordas suaves em tons de cinza. A IA ajudou a formular o filtro de média 3×3 que resolve esse problema.
 
 Além disso, a IA foi utilizada como ferramenta de consulta ao longo do desenvolvimento, auxiliando na resolução de dúvidas sobre mapeamento de memória via mmap, manipulação de dispositivos de entrada no Linux, empacotamento de dados em registradores e lógica de renderização no VGA.
+
+</details>
+
+<details>
+<summary><h2> 9. Conclusão</h2></summary>
+
+O projeto atingiu seu objetivo de construir um sistema embarcado completo para classificação de dígitos numéricos, integrando hardware dedicado, driver de comunicação e aplicação de usuário em uma única plataforma SoC. Ao longo dos três marcos, o sistema evoluiu de um co-processador isolado em simulação até uma aplicação 
+funcional com três modos de operação, saída visual via VGA e métricas de desempenho automatizadas.
+
+O benchmark realizado com 10.000 imagens do dataset MNIST resultou em uma acurácia global de 82,46%, com destaque para o dígito 1 (97,44%) e desempenho mais baixo no dígito 5 (64,13%). A latência média de 16.740 µs por inferência com desvio padrão de apenas 80 µs demonstra a estabilidade proporcionada pela execução em hardware dedicado na FPGA.
+
+O modo de desenho interativo validou a integração entre mouse, driver VGA e co-processador em tempo real, enquanto o filtro de blur mostrou que um pós-processamento simples é capaz de aproximar entradas do mundo real ao padrão esperado pelo modelo. O modo benchmark, por sua vez, permitiu avaliar o desempenho do classificador de forma objetiva e reprodutível.
+
+O principal aprendizado do projeto foi compreender na prática como as diferentes camadas de um sistema computacional se conectam, desde o hardware descrito em Verilog até a aplicação em C rodando sobre Linux, passando pela comunicação via MMIO e pelo controle de periféricos como VGA e mouse.
+
+</details>
+
+<details>
+<summary><h2> 10. Referências</h2></summary>
+
+LINKS
 
 </details>
