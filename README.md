@@ -77,22 +77,24 @@ IMG
 
 Ao longo do Marco 3, algumas decisões de projeto foram tomadas para que essa integração funcionasse de forma estável. O driver do IP-Core VGA foi implementado em C em vez de Assembly porque lida com lógica mais complexa, como loops de renderização, leitura de dispositivos de entrada e cálculos de mapeamento de coordenadas. Dessa forma, o Assembly ficou restrito à comunicação direta com o hardware via MMIO, que é onde ele se destaca.
 
-Para leitura de imagens PNG, a escolha foi a biblioteca stb_image.h, um arquivo único que não exige instalação de pacotes externos na placa. Ela carrega a imagem, converte automaticamente para escala de cinza e entrega os 784 bytes prontos para o co-processador. A comunicação com o IP-Core VGA seguiu o mesmo padrão de projeto do co-processador, usando três PIOs independentes na ponte Lightweight HPS-FPGA: um para os dados do pixel empacotados em 32 bits, um para os sinais de controle e um para o sinal de retorno done.
+Para leitura de imagens PNG, a escolha foi a biblioteca *stb_image.h*, um arquivo único que não exige instalação de pacotes externos na placa. Ela carrega a imagem, converte automaticamente para escala de cinza e entrega os 784 bytes prontos para o co-processador. A comunicação com o IP-Core VGA seguiu o mesmo padrão de projeto do co-processador, usando três PIOs independentes na ponte Lightweight HPS-FPGA: um para os dados do pixel empacotados em 32 bits, um para os sinais de controle e um para o sinal de retorno *done*.
 
 Em ambos os modos de operação, a escala de exibição foi fixada em 8x, ampliando a imagem de 28×28 para 224×224 pixels na tela. Esse fator único simplifica o código e garante que a mesma resolução visual seja usada tanto na exibição de arquivos PNG quanto no canvas de desenho. O mapeamento matemático garante que o canvas exibido na tela e a matriz 28×28 enviada ao co-processador estejam sempre em sincronia, sem distorções.
 
-A leitura do mouse foi feita via /dev/input/mouse0 em modo não-bloqueante, evitando que o loop de desenho travasse enquanto aguardava movimentos. O cursor foi implementado como uma cruz vermelha com clipping nos limites da área de desenho, impedindo que suas pontas deixassem rastros fora do canvas. Para eliminar o flicker causado pelo redesenho completo da tela a cada movimento, o modo de desenho utiliza atualização seletiva: apenas os pixels afetados pelo cursor e pelo pincel são redesenhados, enquanto o restante da tela permanece intacto. Para garantir que o buffer do desenho nunca fosse sobrescrito pelo carregamento de um arquivo PNG, a inferência do modo desenho e a inferência por arquivo foram separadas em funções distintas. No modo de desenho, um filtro de suavização (blur) é aplicado à imagem antes da inferência, aproximando o traço binário do mouse ao padrão de tons de cinza do dataset MNIST e melhorando a taxa de acerto..
+A leitura do mouse foi feita via /dev/input/mouse0 em modo não-bloqueante, evitando que o loop de desenho travasse enquanto aguardava movimentos. O cursor foi implementado como uma cruz vermelha com clipping nos limites da área de desenho, impedindo que suas pontas deixassem rastros fora do canvas. Para eliminar o *flicker* causado pelo redesenho completo da tela a cada movimento, o modo de desenho utiliza atualização seletiva: apenas os pixels afetados pelo cursor e pelo pincel são redesenhados, enquanto o restante da tela permanece intacto. 
+
+Para garantir que o buffer do desenho nunca fosse sobrescrito pelo carregamento de um arquivo PNG, a inferência do modo desenho e a inferência por arquivo foram separadas em funções distintas. No modo de desenho, um filtro de suavização (blur) é aplicado à imagem antes da inferência, aproximando o traço binário do mouse ao padrão de tons de cinza do dataset MNIST e melhorando a taxa de acerto.
 
 
 ### 3.2 Fluxo de Dados e Controle
 
 O fluxo de dados do sistema varia conforme o modo de operação escolhido pelo usuário, mas em todos os casos o destino final é o mesmo: a imagem 28×28 pixels chega ao co-processador ELM, que executa a inferência e devolve o dígito previsto.
 
-No modo de inferência por arquivo, o usuário informa o caminho de uma imagem PNG pelo menu. A aplicação C carrega o arquivo usando a biblioteca stb_image.h, que já entrega os 784 bytes em escala de cinza prontos para uso. Esses bytes são enviados ao co-processador via driver Assembly, enquanto a imagem ampliada em 8x é renderizada simultaneamente no monitor pelo driver VGA
+No modo de inferência por arquivo, o usuário informa o caminho de uma imagem PNG pelo menu. A aplicação C carrega o arquivo usando a biblioteca *stb_image.h*, que já entrega os 784 bytes em escala de cinza prontos para uso. Esses bytes são enviados ao co-processador via driver Assembly, enquanto a imagem ampliada em 8x é renderizada simultaneamente no monitor pelo driver VGA.
 
 No modo de desenho, o fluxo começa com o usuário traçando o dígito na tela com o mouse. Cada movimento capturado via /dev/input/mouse0 atualiza o canvas de 224×224 pixels exibido no monitor e, ao mesmo tempo, atualiza a matriz interna 28×28 através do mapeamento matemático inverso. Quando o usuário confirma o desenho, um filtro de suavização é aplicado à matriz para aproximar o traço ao padrão do MNIST, e então os dados são enviados ao co-processador para inferência.
 
-Do ponto de vista do controle, a sequência de comandos entre as camadas segue sempre a mesma lógica independente do modo. A aplicação C inicia o fluxo chamando as funções do driver Assembly, que escrevem os dados diretamente nos registradores mapeados em memória via MMIO na ponte Lightweight HPS-FPGA. Em seguida, a aplicação aciona o sinal de start do co-processador e entra em polling, aguardando o sinal de done que confirma o fim da inferência. Para evitar uma condição de corrida causada pela diferença de velocidade entre o processador ARM e o clock da FPGA, uma pequena espera é inserida entre o envio do start e o início do polling. Quando o done é detectado, a aplicação lê o resultado e o exibe no terminal.
+Do ponto de vista do controle, a sequência de comandos entre as camadas segue sempre a mesma lógica independente do modo. A aplicação C inicia o fluxo chamando as funções do driver Assembly, que escrevem os dados diretamente nos registradores mapeados em memória via MMIO na ponte Lightweight HPS-FPGA. Em seguida, a aplicação aciona o sinal de *start* do co-processador e entra em *polling*, aguardando o sinal de *done* que confirma o fim da inferência. Para evitar uma condição de corrida causada pela diferença de velocidade entre o processador ARM e o clock da FPGA, uma pequena espera é inserida entre o envio do *start* e o início do *polling*. Quando o *done* é detectado, a aplicação lê o resultado e o exibe no terminal.
 
 </details>
 
@@ -102,11 +104,11 @@ Do ponto de vista do controle, a sequência de comandos entre as camadas segue s
 
 O co-processador ELM utilizado neste projeto foi desenvolvido e disponibilizado pelo monitor, e sua documentação completa pode ser consultada aqui. O driver Linux em Assembly, responsável pela comunicação entre o HPS e o co-processador via MMIO, foi desenvolvido no Marco 2 e está documentado em seu respectivo repositório.
 
-### 4.1 Aplicação C
+### 4.1 Aplicação 
 
 A aplicação foi desenvolvida em linguagem C e representa a camada de software que conecta o usuário ao sistema de classificação. Ela oferece uma interface via menu interativo no terminal com 13 opções, e o hardware (co-processador e controlador VGA) é inicializado automaticamente na abertura do programa.
 
-O modo de inferência por arquivo, acionado pela opção 1, executa o pipeline completo de forma automática: carrega a imagem PNG usando a biblioteca stb_image.h, exibe a imagem ampliada em 8x no monitor via driver VGA e envia os dados ao co-processador junto com os pesos, bias e beta. Após o envio do sinal de start, a aplicação aguarda o retorno via polling e exibe o dígito predito no terminal.
+O modo de inferência por arquivo, acionado pela opção 1, executa o pipeline completo de forma automática: carrega a imagem PNG usando a biblioteca *stb_image.h*, exibe a imagem ampliada em 8x no monitor via driver VGA e envia os dados ao co-processador junto com os pesos, bias e beta. Após o envio do sinal de *start*, a aplicação aguarda o retorno via *polling* e exibe o dígito predito no terminal.
 
 O modo de desenho, acionado pela opção 7, abre um canvas interativo no monitor onde o usuário pode desenhar o dígito com o mouse. O botão esquerdo pinta pixels com um pincel 2×2 na matriz interna 28×28, o botão direito limpa o canvas, e qualquer tecla encerra o modo. Ao sair, um filtro de suavização (blur) é aplicado à imagem para aproximar o traço binário do mouse ao padrão de tons de cinza do MNIST, e a inferência é executada automaticamente.
 
@@ -114,17 +116,17 @@ O modo benchmark, acionado pela opção 8, processa um dataset inteiro de imagen
 
 ### 4.2 Driver VGA
 
-O driver VGA foi implementado em C (vga_driver.c) e é responsável por toda a comunicação entre a aplicação e o controlador VGA implementado na FPGA. A escolha pela linguagem C em vez de Assembly se deu pela complexidade das operações envolvidas, como loops de renderização, leitura de dispositivos de entrada e cálculos de mapeamento de coordenadas.
+O driver VGA foi implementado em C (*vga_driver.c*) e é responsável por toda a comunicação entre a aplicação e o controlador VGA implementado na FPGA. A escolha pela linguagem C em vez de Assembly se deu pela complexidade das operações envolvidas, como loops de renderização, leitura de dispositivos de entrada e cálculos de mapeamento de coordenadas.
 
-A comunicação com o hardware é feita via MMIO, onde a função vga_iniciar() abre o /dev/mem e mapeia a região dos registradores do controlador VGA no espaço de memória virtual do processo usando mmap. A partir daí, três ponteiros dão acesso direto aos registradores: um para os dados do pixel, um para os sinais de controle e um para o status de retorno.
+A comunicação com o hardware é feita via MMIO, onde a função *vga_iniciar*() abre o /dev/mem e mapeia a região dos registradores do controlador VGA no espaço de memória virtual do processo usando mmap. A partir daí, três ponteiros dão acesso direto aos registradores: um para os dados do pixel, um para os sinais de controle e um para o status de retorno.
 
 Cada pixel é enviado ao controlador como uma palavra de 32 bits que empacota as coordenadas X e Y junto com os componentes de cor no formato RGB 3-3-2. O layout da palavra é:
 
 IMG
 
-Por isso as cores têm resolução limitada: R e G vão de 0 a 7, enquanto B vai de 0 a 3. Após a escrita no registrador de dados, o driver aciona o sinal de write e aguarda o done do controlador via polling antes de prosseguir, garantindo o handshake correto entre o processador e a FPGA.
+Por isso as cores têm resolução limitada: R e G vão de 0 a 7, enquanto B vai de 0 a 3. Após a escrita no registrador de dados, o driver aciona o sinal de write e aguarda o done do controlador via *polling* antes de prosseguir, garantindo o handshake correto entre o processador e a FPGA.
 
-O módulo expõe seis funções para a aplicação. As funções vga_iniciar() e vga_fechar() gerenciam o ciclo de vida do mapeamento de memória. A função vga_reset() reinicia a máquina de estados do controlador enviando um pulso no registrador de sinais. A função vga_limpar_tela() preenche todos os pixels da tela com uma cor sólida. A função vga_desenhar_imagem_mnist() renderiza um buffer 28×28 ampliado em 8x (224×224 pixels) no centro da tela, convertendo cada tom de cinza para o formato RGB reduzido do IP-Core. Por fim, a função vga_modo_desenho() ativa o canvas interativo, onde a leitura do mouse em modo não-bloqueante e a atualização seletiva de pixels permitem que o usuário desenhe em tempo real sem flicker na tela.
+O módulo expõe seis funções para a aplicação. As funções *vga_iniciar*() e *vga_fechar()* gerenciam o ciclo de vida do mapeamento de memória. A função *vga_reset()* reinicia a máquina de estados do controlador enviando um pulso no registrador de sinais. A função *vga_limpar_tela()* preenche todos os pixels da tela com uma cor sólida. A função *vga_desenhar_imagem_mnist()* renderiza um buffer 28×28 ampliado em 8x (224×224 pixels) no centro da tela, convertendo cada tom de cinza para o formato RGB reduzido do IP-Core. Por fim, a função *vga_modo_desenho()* ativa o canvas interativo, onde a leitura do mouse em modo não-bloqueante e a atualização seletiva de pixels permitem que o usuário desenhe em tempo real sem flicker na tela.
 
 </details>
 
@@ -144,6 +146,7 @@ Do lado do software, o sistema operacional Linux deve estar rodando no HPS da pl
 Com os arquivos do projeto transferidos para a placa, basta executar os seguintes comandos no terminal:
 make build
 make run
+
 O comando make build compila os três módulos do projeto (main.c, funcoes.s e vga_driver.c) e gera o executável. O comando make run executa o programa com permissões de superusuário, necessárias para o acesso ao /dev/mem. Para limpar os arquivos compilados, basta usar make clean.
 
 ### 5.3 Como Usar Cada Modo
