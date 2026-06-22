@@ -53,6 +53,8 @@ A aplicação foi desenvolvida em linguagem C e oferece três modos de operaçã
 
 Toda a parte visual, tanto a exibição das imagens quanto a interface de desenho, é gerenciada pelo IP-Core VGA, integrado ao projeto nessa etapa. Isso torna o sistema não apenas funcional, mas também capaz de apresentar os resultados de forma visual e interativa.
 
+As imagens utilizadas pelo sistema seguem o formato do dataset MNIST (Modified National Institute of Standards and Technology), uma base de dados clássica na área de aprendizado de máquina composta por 70.000 imagens de dígitos manuscritos (0–9), cada uma com 28×28 pixels em escala de cinza. O MNIST é amplamente utilizado como benchmark para avaliar algoritmos de classificação, e por isso foi adotado como referência neste projeto tanto para a inferência individual quanto para a avaliação de desempenho no modo benchmark.
+
 ### 2.2 Requisitos Funcionais
 
 A tabela a seguir lista todos os requisitos funcionais do sistema e seus respectivos status de implementação:
