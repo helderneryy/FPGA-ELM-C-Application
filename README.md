@@ -159,3 +159,18 @@ No modo de desenho, verificamos se o cursor conseguia ultrapassar os limites do 
 Para validar a acurácia do classificador, utilizamos o modo benchmark com um dataset de imagens organizadas por classe. O objetivo era medir não apenas a taxa de acerto global, mas também identificar quais dígitos o modelo tinha mais dificuldade em classificar. As métricas calculadas incluem acurácia global e por dígito, latência média, desvio padrão e throughput. Os resultados detalhados são apresentados na seção seguinte.
 
 </details>
+
+<details>
+<summary><h2> 7. Resultados</h2></summary>
+
+O benchmark foi executado sobre o dataset completo de teste do MNIST, totalizando 10.000 imagens processadas pelo co-processador ELM. A acurácia global alcançada foi de 82,46%, com um throughput médio de 55,42 imagens por segundo. A latência média de inferência ficou em 16.740,77 µs por imagem, com um desvio padrão de apenas 80,66 µs, o que indica um tempo de execução bastante estável entre as inferências.
+
+A tabela a seguir detalha a acurácia obtida para cada dígito:
+
+IMG
+
+O dígito com melhor desempenho foi o 1, com 97,44% de acurácia, o que é esperado por se tratar de um dígito com formato simples e pouca variação entre amostras. O pior desempenho ficou com o dígito 5, que alcançou 64,13%, possivelmente devido à semelhança visual com os dígitos 3 e 8 em diversas escritas. O dígito 8 também apresentou acurácia mais baixa (72,38%), reforçando a hipótese de confusão entre dígitos com curvas semelhantes.
+
+O baixo desvio padrão da latência confirma que o tempo de inferência é determinado predominantemente pelo clock da FPGA e pela lógica do co-processador, com influência mínima do software ou do barramento de comunicação.
+
+</details>
