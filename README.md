@@ -125,7 +125,43 @@ Do ponto de vista do controle, a sequência de comandos entre as camadas segue s
 
 A figura abaixo ilustra a sequência de interações entre os componentes durante uma inferência:
 
-![Diagrama de Sequência da Inferência](imagens/Diagrama%20de%20Sequência%20da%20Inferência.png)
+```mermaid
+sequenceDiagram
+    participant User as Usuário
+    participant App as Aplicação C
+    participant DRV as Driver Assembly
+    participant PIO as PIOs (LW Bridge)
+    participant ELM as Co-processador ELM
+
+    User->>App: Seleciona modo (arquivo / desenho / benchmark)
+    App->>App: Carrega PNG ou captura mouse
+
+    App->>DRV: Envia imagem (784 bytes)
+    DRV->>PIO: Escreve via MMIO
+    PIO->>ELM: Dados na BRAM
+
+    App->>DRV: Envia pesos, bias e beta
+    DRV->>PIO: Escreve via MMIO
+    PIO->>ELM: Parâmetros na BRAM
+
+    App->>DRV: Aciona START
+    DRV->>PIO: Pulso START
+    PIO->>ELM: start = 1
+
+    ELM->>ELM: Executa inferência ELM
+
+    ELM->>PIO: done = 1
+    
+    loop Polling
+        App->>DRV: Lê DONE
+        DRV->>PIO: Verifica sinal
+    end
+
+    PIO->>DRV: DONE detectado
+    DRV->>App: Retorna resultado
+
+    App->>User: Exibe dígito previsto no terminal
+```
 
 </details>
 
