@@ -58,7 +58,7 @@ Toda a parte visual, tanto a exibição das imagens quanto a interface de desenh
 
 A tabela a seguir lista todos os requisitos funcionais do sistema e seus respectivos status de implementação:
 
-![Tabela de Requisitos Funcionais](imagens/tabela_de_requisitos.png)
+![Tabela de Requisitos Funcionais](imagens/tabela%20de%20requisitos.png)
 
 </details>
 
@@ -100,7 +100,7 @@ O sistema é composto por três camadas que trabalham em conjunto para realizar 
 
 Essa divisão em camadas garante que cada parte do sistema tenha uma responsabilidade bem definida, tornando o projeto mais organizado, fácil de manter e de expandir. A figura abaixo ilustra essa organização:
 
-![Visão Geral do Sistema](imagens/Diagrama_de_fluxo_drawio.png)
+![Visão Geral do Sistema](imagens/Diagrama_de_fluxo.png)
 
 Ao longo do Marco 3, algumas decisões de projeto foram tomadas para que essa integração funcionasse de forma estável. O driver do IP-Core VGA foi implementado em C em vez de Assembly porque lida com lógica mais complexa, como loops de renderização, leitura de dispositivos de entrada e cálculos de mapeamento de coordenadas. Dessa forma, o Assembly ficou restrito à comunicação direta com o hardware via MMIO, que é onde ele se destaca.
 
@@ -125,7 +125,7 @@ Do ponto de vista do controle, a sequência de comandos entre as camadas segue s
 
 A figura abaixo ilustra a sequência de interações entre os componentes durante uma inferência:
 
-![Diagrama de Sequência da Inferência](imagens/Diagrama_de_Sequência_da_Inferência.png)
+![Diagrama de Sequência da Inferência](imagens/Diagrama%20de%20Sequência%20da%20Inferência.png)
 
 </details>
 
