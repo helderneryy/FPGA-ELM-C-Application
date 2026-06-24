@@ -14,6 +14,11 @@
   - [2.1 Contexto](#21-contexto)
   - [2.2 Requisitos Funcionais](#22-requisitos-funcionais)
 - [3. Fundamentação Teórica](#3-fundamentação-teórica)
+  - [3.1 Controladora VGA e MMIO](#31-controladora-vga-e-mmio)
+  - [3.2 Protocolo de Empacotamento do Pixel VGA](#32-protocolo-de-empacotamento-do-pixel-vga)
+  - [3.3 Entrada via Mouse no Linux](#33-entrada-via-mouse-no-linux)
+  - [3.4 Polling](#34-polling)
+  - [3.5 Dataset MNIST](#35-dataset-mnist)
 - [4. Arquitetura da Solução](#4-arquitetura-da-solução)
   - [4.1 Visão Geral](#41-visão-geral)
   - [4.2 Fluxo de Dados e Controle](#42-fluxo-de-dados-e-controle)
@@ -67,22 +72,22 @@ A tabela a seguir lista todos os requisitos funcionais do sistema e seus respect
 
 Antes de detalhar a arquitetura e a implementação do sistema, esta seção apresenta os conceitos técnicos fundamentais que sustentam o funcionamento do projeto, desde a comunicação entre processador e FPGA até a captura de dispositivos de entrada no Linux.
 
-### Controladora VGA e MMIO
+### 3.1 Controladora VGA e MMIO
 
 A saída de vídeo da placa DE1-SoC é controlada por um IP-Core dedicado, acessível através da ponte Lightweight HPS-to-FPGA. Os registradores desse IP são mapeados em endereços físicos da memória do processador ARM através de uma técnica chamada MMIO (Memory-Mapped Input/Output), onde o processador não precisa de instruções especiais para acessar o hardware: basta ler ou escrever em um endereço de memória específico, como faria com qualquer variável na RAM. Na prática, a aplicação abre o dispositivo /dev/mem e utiliza * mmap() * para mapear a região física a partir de 0xFF200000 no espaço virtual do processo, obtendo ponteiros diretos para os registradores do controlador VGA e do co-processador ELM. A mesma técnica é utilizada pelo driver em Assembly para acessar os registradores do co-processador.
 
-### Protocolo de Empacotamento do Pixel VGA
+### 3.2 Protocolo de Empacotamento do Pixel VGA
 
 O IP-Core VGA recebe um pixel por vez, codificado em uma única palavra de 32 bits. Essa palavra empacota as coordenadas X e Y do pixel junto com os componentes de cor no formato RGB 3-3-2: 3 bits para vermelho, 3 para verde e 2 para azul. Os 10 bits superiores (28:19) carregam a coordenada Y, os 10 seguintes (18:9) carregam a coordenada X, e os 8 bits inferiores carregam a cor. Após a escrita no registrador de dados, o driver aciona um pulso no registrador de sinais e aguarda o bit de conclusão (done) no registrador de status via polling, garantindo que o controlador processou o pixel antes de enviar o próximo.
 
-### Entrada via Mouse no Linux
+### 3.3 Entrada via Mouse no Linux
 
 No modo de desenho, a aplicação precisa capturar os movimentos e cliques do mouse em tempo real. No Linux, o dispositivo /dev/input/mouse0 fornece eventos brutos em pacotes de 3 bytes: o primeiro byte carrega as flags dos botões e os bits de sinal dos deslocamentos, enquanto o segundo e o terceiro byte carregam os deltas de movimento nos eixos X e Y como valores com sinal. A leitura desse dispositivo é feita em modo não-bloqueante, permitindo que o loop de desenho continue executando mesmo quando o mouse está parado, sem travar a aplicação esperando por novos eventos.
 
-### Polling
+### 3.4 Polling
 Para sincronizar o software com o hardware, o sistema utiliza polling. Após enviar os dados e acionar o sinal de start, a aplicação entra em um laço que lê repetidamente o registrador de status até que o sinal de done seja detectado. Essa técnica é utilizada tanto na comunicação com o co-processador ELM (aguardando o fim da inferência) quanto na comunicação com o controlador VGA (aguardando a confirmação de escrita de cada pixel). Embora existam alternativas mais eficientes como interrupções, o polling foi a escolha adequada para este projeto porque as operações são rápidas o suficiente para que o custo de espera ativa seja desprezível.
 
-### Dataset MNIST
+### 3.5 Dataset MNIST
 
 As imagens utilizadas pelo sistema seguem o formato do dataset MNIST (Modified National Institute of Standards and Technology), uma base de dados clássica na área de aprendizado de máquina composta por 70.000 imagens de dígitos manuscritos (0–9), cada uma com 28×28 pixels em escala de cinza. O MNIST é amplamente utilizado como benchmark para avaliar algoritmos de classificação, e por isso foi adotado como referência neste projeto tanto para a inferência individual quanto para a avaliação de desempenho no modo benchmark.
 
@@ -189,7 +194,7 @@ A comunicação com o hardware é feita via MMIO, onde a função *vga_iniciar*(
 
 Cada pixel é enviado ao controlador como uma palavra de 32 bits que empacota as coordenadas X e Y junto com os componentes de cor no formato RGB 3-3-2. O layout da palavra é:
 
-IMG
+![Layout do Pixel VGA](imagens/Layout%20do%20Pixel%20VGA.png)
 
 Por isso as cores têm resolução limitada: R e G vão de 0 a 7, enquanto B vai de 0 a 3. Após a escrita no registrador de dados, o driver aciona o sinal de write e aguarda o done do controlador via *polling* antes de prosseguir, garantindo o handshake correto entre o processador e a FPGA.
 
@@ -252,10 +257,6 @@ Por fim, para medir a acurácia do classificador de forma objetiva e identificar
 <summary><h2> 8. Resultados</h2></summary>
 
 O benchmark foi executado sobre o dataset completo de teste do MNIST, totalizando 10.000 imagens processadas pelo co-processador ELM. A acurácia global alcançada foi de 82,46%, com um throughput médio de 55,42 imagens por segundo. A latência média de inferência ficou em 16.740,77 µs por imagem, com um desvio padrão de apenas 80,66 µs, o que indica um tempo de execução bastante estável entre as inferências.
-
-A tabela a seguir detalha a acurácia obtida para cada dígito:
-
-IMG
 
 O dígito com melhor desempenho foi o 1, com 97,44% de acurácia, o que é esperado por se tratar de um dígito com formato simples e pouca variação entre amostras. O pior desempenho ficou com o dígito 5, que alcançou 64,13%, possivelmente devido à semelhança visual com os dígitos 3 e 8 em diversas escritas. O dígito 8 também apresentou acurácia mais baixa (72,38%), reforçando a hipótese de confusão entre dígitos com curvas semelhantes.
 
