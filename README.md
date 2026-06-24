@@ -58,7 +58,7 @@ Toda a parte visual, tanto a exibição das imagens quanto a interface de desenh
 
 A tabela a seguir lista todos os requisitos funcionais do sistema e seus respectivos status de implementação:
 
-IMG
+![Tabela de Requisitos Funcionais](imagens/tabela_de_requisitos.png)
 
 </details>
 
@@ -100,7 +100,7 @@ O sistema é composto por três camadas que trabalham em conjunto para realizar 
 
 Essa divisão em camadas garante que cada parte do sistema tenha uma responsabilidade bem definida, tornando o projeto mais organizado, fácil de manter e de expandir. A figura abaixo ilustra essa organização:
 
-IMG 
+![Visão Geral do Sistema](imagens/Diagrama_de_fluxo_drawio.png)
 
 Ao longo do Marco 3, algumas decisões de projeto foram tomadas para que essa integração funcionasse de forma estável. O driver do IP-Core VGA foi implementado em C em vez de Assembly porque lida com lógica mais complexa, como loops de renderização, leitura de dispositivos de entrada e cálculos de mapeamento de coordenadas. Dessa forma, o Assembly ficou restrito à comunicação direta com o hardware via MMIO, que é onde ele se destaca.
 
@@ -123,13 +123,17 @@ No modo de desenho, o fluxo começa com o usuário traçando o dígito na tela c
 
 Do ponto de vista do controle, a sequência de comandos entre as camadas segue sempre a mesma lógica independente do modo. A aplicação C inicia o fluxo chamando as funções do driver Assembly, que escrevem os dados diretamente nos registradores mapeados em memória via MMIO na ponte Lightweight HPS-FPGA. Em seguida, a aplicação aciona o sinal de *start* do co-processador e entra em *polling*, aguardando o sinal de *done* que confirma o fim da inferência. Para evitar uma condição de corrida causada pela diferença de velocidade entre o processador ARM e o clock da FPGA, uma pequena espera é inserida entre o envio do *start* e o início do *polling*. Quando o *done* é detectado, a aplicação lê o resultado e o exibe no terminal.
 
+A figura abaixo ilustra a sequência de interações entre os componentes durante uma inferência:
+
+![Diagrama de Sequência da Inferência](imagens/Diagrama_de_Sequência_da_Inferência.png)
+
 </details>
 
 
 <details>
 <summary><h2> 5. Manual do Sistema</h2></summary>
 
-O co-processador ELM utilizado neste projeto foi desenvolvido e disponibilizado pelo monitor, e sua documentação completa pode ser consultada aqui. O driver Linux em Assembly, responsável pela comunicação entre o HPS e o co-processador via MMIO, foi desenvolvido no Marco 2 e está documentado em seu respectivo repositório.
+O co-processador ELM utilizado neste projeto foi desenvolvido e disponibilizado pelo monitor, e o driver Linux em Assembly foi desenvolvido no Marco 2. Os links para ambos os repositórios estão disponíveis na seção de Referências.
 
 ### 5.1 Aplicação 
 
