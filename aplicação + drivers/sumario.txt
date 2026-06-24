@@ -1,0 +1,18 @@
+Total de Imagens Processadas: 10000
+Acuracia Global: 82.46%
+Throughput Medio: 49.68 img/s
+Latencia Media: 16743.57 us
+Desvio Padrao da Latencia: 157.23 us
+
+
+          ACURACIA DETALHADA POR DIGITO:          
+Digito 0: 910/980 acertos -> Metrica: 92.86%
+Digito 1: 1106/1135 acertos -> Metrica: 97.44%
+Digito 2: 810/1032 acertos -> Metrica: 78.49%
+Digito 3: 817/1010 acertos -> Metrica: 80.89%
+Digito 4: 833/982 acertos -> Metrica: 84.83%
+Digito 5: 572/892 acertos -> Metrica: 64.13%
+Digito 6: 856/958 acertos -> Metrica: 89.35%
+Digito 7: 859/1028 acertos -> Metrica: 83.56%
+Digito 8: 705/974 acertos -> Metrica: 72.38%
+Digito 9: 778/1009 acertos -> Metrica: 77.11%

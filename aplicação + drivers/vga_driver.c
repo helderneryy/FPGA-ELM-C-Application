@@ -99,7 +99,6 @@ void vga_enviar_pixel(uint16_t x, uint16_t y, uint8_t r, uint8_t g, uint8_t b)
 // Função responsável por preencher todos os pixels da tela com a cor especificada
 void vga_limpar_tela(uint8_t r, uint8_t g, uint8_t b)
 {
-    printf("[VGA] Limpando tela (%dx%d)...\n", VGA_WIDTH, VGA_HEIGHT);
     for (uint16_t y = 0; y < VGA_HEIGHT; y++)
     {
         for (uint16_t x = 0; x < VGA_WIDTH; x++)
@@ -107,16 +106,15 @@ void vga_limpar_tela(uint8_t r, uint8_t g, uint8_t b)
             vga_enviar_pixel(x, y, r, g, b);
         }
     }
-    printf("[VGA] Tela limpa.\n");
 }
 
-// Renderiza um buffer 28x28 na tela com escala x6 (168x168), centralizado
+// Renderiza um buffer 28x28 na tela com escala x8 (224x224), centralizado
 void vga_desenhar_imagem_mnist(const uint8_t *imagem_buffer)
 {
     /* Calcula onde começa o bloco 168×168 para centralizá-lo na tela.
     Cada pixel da imagem 28×28 vira um bloco de 6×6 pixels na tela */
-    printf("[VGA] Renderizando imagem 28x28 com escala x6 (168x168)...\n");
-    const int escala = 6;
+    printf("[VGA] Renderizando imagem 28x28 com escala x8 (224x224)...\n");
+    const int escala = 8;
     const int tamanho_redimensionado = 28 * escala;
     uint16_t inicio_x = (VGA_WIDTH - tamanho_redimensionado) / 2;
     uint16_t inicio_y = (VGA_HEIGHT - tamanho_redimensionado) / 2;
@@ -155,7 +153,8 @@ void vga_desenhar_imagem_mnist(const uint8_t *imagem_buffer)
 }
 
 /* Ativa o canvas interativo 224x224: lê eventos do mouse USB para pintar
-pixels no buffer e exibe o resultado em tempo real na VGA */
+pixels no buffer e exibe o resultado em tempo real na VGA utilizando
+atualização seletiva para eliminar flickers. */
 void vga_modo_desenho(uint8_t *imagem_buffer)
 {
     /* O_NONBLOCK faz o read retornar imediatamente mesmo sem dados disponíveis,
@@ -193,25 +192,38 @@ void vga_modo_desenho(uint8_t *imagem_buffer)
     int fim_x = inicio_x + (28 * escala);
     int fim_y = inicio_y + (28 * escala);
 
-    // Posiciona o cursor no centro do canvas ao iniciar (pixel 14×14 da matriz 28×28)
+    // Posiciona o cursor no centro do canvas ao iniciar
     int cursor_x = inicio_x + (14 * escala);
     int cursor_y = inicio_y + (14 * escala);
+    int old_cursor_x = cursor_x;
+    int old_cursor_y = cursor_y;
 
+    // Limpa a tela inteira apenas uma vez ao iniciar o canvas
     vga_limpar_tela(0, 0, 0);
+
+    // Desenha o conteúdo inicial caso já exista algo no buffer
+    for (int y = 0; y < 28; y++) {
+        for (int x = 0; x < 28; x++) {
+            if (imagem_buffer[y * 28 + x]) {
+                for (int dy = 0; dy < escala; dy++) {
+                    for (int dx = 0; dx < escala; dx++) {
+                        vga_enviar_pixel(inicio_x + (x * escala) + dx, inicio_y + (y * escala) + dy, 6, 6, 3);
+                    }
+                }
+            }
+        }
+    }
 
     uint8_t pacote_mouse[3];
     int executando = 1;
-    int forcar_redesenho = 1;
+
+    // Limpa qualquer dado pendente no mouse antes de iniciar
+    while (read(fd_mouse, pacote_mouse, 3) > 0);
 
     while (executando)
     {
-        int mudou = 0; // Controla se a tela precisa ser redesenhada nessa iteração
         int bytes_lidos = read(fd_mouse, pacote_mouse, sizeof(pacote_mouse));
 
-        /* O protocolo do mouse USB envia pacotes de 3 bytes, como discutimos emm sess~es tutoriais:
-        Byte 0: estado dos botões. Bit 0 = esquerdo, bit 1 = direito
-        Byte 1: movimento em X (signed — pode ser negativo)
-        Byte 2: movimento em Y (signed — pode ser negativo) */
         if (bytes_lidos == 3)
         {
             int botao_esquerdo = pacote_mouse[0] & 0x01;
@@ -219,49 +231,99 @@ void vga_modo_desenho(uint8_t *imagem_buffer)
             int8_t dx = (int8_t)pacote_mouse[1];
             int8_t dy = (int8_t)pacote_mouse[2];
 
-            if (dx != 0 || dy != 0)
+            if (dx != 0 || dy != 0 || botao_esquerdo || botao_direito)
             {
+                // PASSO 1: Apaga a cruz antiga restaurando o pixel original
+                // Restaura o eixo horizontal antigo
+                for (int d = -8; d <= 7; d++) {
+                    int tx = old_cursor_x + d;
+                    if (tx >= inicio_x && tx < fim_x) {
+                        int mx = (tx - inicio_x) / escala;
+                        int my = (old_cursor_y - inicio_y) / escala;
+                        if (imagem_buffer[my * 28 + mx]) vga_enviar_pixel(tx, old_cursor_y, 6, 6, 3);
+                        else vga_enviar_pixel(tx, old_cursor_y, 0, 0, 0);
+                    }
+                }
+                // Restaura o eixo vertical antigo
+                for (int d = -8; d <= 7; d++) {
+                    int ty = old_cursor_y + d;
+                    if (ty >= inicio_y && ty < fim_y) {
+                        int mx = (old_cursor_x - inicio_x) / escala;
+                        int my = (ty - inicio_y) / escala;
+                        if (imagem_buffer[my * 28 + mx]) vga_enviar_pixel(old_cursor_x, ty, 6, 6, 3);
+                        else vga_enviar_pixel(old_cursor_x, ty, 0, 0, 0);
+                    }
+                }
+
+                // PASSO 2: Atualiza e trava as coordenadas
                 cursor_x += dx;
                 cursor_y -= dy; // Invertido, já que, no VGA, o Y cresce para baixo
-                if (cursor_x < inicio_x)
-                    cursor_x = inicio_x;
-                if (cursor_x >= fim_x)
-                    cursor_x = fim_x - 1;
-                if (cursor_y < inicio_y)
-                    cursor_y = inicio_y;
-                if (cursor_y >= fim_y)
-                    cursor_y = fim_y - 1;
-                mudou = 1;
-            }
+                if (cursor_x < inicio_x) cursor_x = inicio_x;
+                if (cursor_x >= fim_x) cursor_x = fim_x - 1;
+                if (cursor_y < inicio_y) cursor_y = inicio_y;
+                if (cursor_y >= fim_y) cursor_y = fim_y - 1;
 
-            /* Converte a posição do cursor em pixels de tela para
-            coordenadas na matriz 28×28, dividindo pelo escala */
-            if (botao_esquerdo)
-            {
-                int matriz_x = (cursor_x - inicio_x) / escala;
-                int matriz_y = (cursor_y - inicio_y) / escala;
-
-                // Pincel ajustado para a escala 8 (bloco 2x2 na matriz)
-                for (int bmy = 0; bmy <= 1; bmy++)
+                // PASSO 3: Limpeza completa (Botão Direito)
+                if (botao_direito)
                 {
-                    for (int bmx = 0; bmx <= 1; bmx++)
-                    {
-                        int ny = matriz_y + bmy;
-                        int nx = matriz_x + bmx;
-                        if (ny >= 0 && ny < 28 && nx >= 0 && nx < 28)
-                        {
-                            imagem_buffer[ny * 28 + nx] = 255;
+                    memset(imagem_buffer, 0, 784);
+                    // Varre e pinta apenas o quadrado do Canvas de preto (muito mais rápido que limpar a tela toda)
+                    for (int ty = inicio_y; ty < fim_y; ty++) {
+                        for (int tx = inicio_x; tx < fim_x; tx++) {
+                            vga_enviar_pixel(tx, ty, 0, 0, 0);
                         }
                     }
                 }
-                mudou = 1;
-            }
 
-            // Limpa todo o buffer com zeros — apaga o desenho
-            if (botao_direito)
-            {
-                memset(imagem_buffer, 0, 784);
-                mudou = 1;
+                // PASSO 4: Pintura (Botão Esquerdo)
+                if (botao_esquerdo)
+                {
+                    int matriz_x = (cursor_x - inicio_x) / escala;
+                    int matriz_y = (cursor_y - inicio_y) / escala;
+
+                    // Pincel ajustado para a escala 8 (bloco 2x2 na matriz)
+                    for (int bmy = 0; bmy <= 1; bmy++)
+                    {
+                        for (int bmx = 0; bmx <= 1; bmx++)
+                        {
+                            int ny = matriz_y + bmy;
+                            int nx = matriz_x + bmx;
+                            if (ny >= 0 && ny < 28 && nx >= 0 && nx < 28)
+                            {
+                                // Só desenha no hardware se o pixel ainda não estiver pintado
+                                if (imagem_buffer[ny * 28 + nx] == 0) 
+                                {
+                                    imagem_buffer[ny * 28 + nx] = 255;
+                                    // Pinta diretamente o bloco 8x8 correspondente no VGA
+                                    for (int pdy = 0; pdy < escala; pdy++) {
+                                        for (int pdx = 0; pdx < escala; pdx++) {
+                                            vga_enviar_pixel(inicio_x + (nx * escala) + pdx, inicio_y + (ny * escala) + pdy, 6, 6, 3);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // PASSO 5: Desenha a nova cruz na posição atualizada
+                // Eixo Horizontal da Cruz
+                for (int d = -8; d <= 7; d++) {
+                    int tx = cursor_x + d;
+                    if (tx >= inicio_x && tx < fim_x) {
+                        vga_enviar_pixel(tx, cursor_y, 7, 0, 0); // Vermelho puro
+                    }
+                }
+                // Eixo Vertical da Cruz
+                for (int d = -8; d <= 7; d++) {
+                    int ty = cursor_y + d;
+                    if (ty >= inicio_y && ty < fim_y) {
+                        vga_enviar_pixel(cursor_x, ty, 7, 0, 0); // Vermelho puro
+                    }
+                }
+
+                old_cursor_x = cursor_x;
+                old_cursor_y = cursor_y;
             }
         }
 
@@ -271,57 +333,7 @@ void vga_modo_desenho(uint8_t *imagem_buffer)
             executando = 0;
         }
 
-        if (mudou || forcar_redesenho)
-        {
-            forcar_redesenho = 0;
-
-            // Redesenha o canvas inteiro a partir do imagem_buffer
-            for (int y = 0; y < 28; y++)
-            {
-                for (int x = 0; x < 28; x++)
-                {
-                    uint8_t pixel_tom = imagem_buffer[y * 28 + x];
-                    uint8_t r = (pixel_tom >> 5);
-                    uint8_t g = (pixel_tom >> 5);
-                    uint8_t b = (pixel_tom >> 6);
-
-                    if (b == 3)
-                    {
-                        r = 6;
-                        g = 6;
-                    }
-
-                    for (int dy = 0; dy < escala; dy++)
-                    {
-                        for (int dx = 0; dx < escala; dx++)
-                        {
-                            vga_enviar_pixel(inicio_x + (x * escala) + dx, inicio_y + (y * escala) + dy, r, g, b);
-                        }
-                    }
-                }
-            }
-
-            // Eixo Horizontal da Cruz (Tamanho casado com o pincel)
-            for (int dx = -8; dx <= 7; dx++)
-            {
-                int tx = cursor_x + dx;
-                if (tx >= inicio_x && tx < fim_x) // Evita desenhar fora dos limites
-                {
-                    vga_enviar_pixel(tx, cursor_y, 7, 0, 0);
-                }
-            }
-            // Eixo Vertical da Cruz
-            for (int dy = -8; dy <= 7; dy++)
-            {
-                int ty = cursor_y + dy;
-                if (ty >= inicio_y && ty < fim_y) // Evita desenhar fora dos limites
-                {
-                    vga_enviar_pixel(cursor_x, ty, 7, 0, 0);
-                }
-            }
-        }
-
-        usleep(4000); // Pausa de 4ms por iteração, evitando sobrecarregar o barramento VGA com escritas desnecessárias
+        usleep(1000); // Pausa de 1ms por iteração para economizar CPU
     }
 
     // Restaura o terminal ao estado original, fecha o mouse e exibe a imagem final com a escala 6×6

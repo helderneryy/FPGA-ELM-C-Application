@@ -34,6 +34,7 @@ static char image_path[256] = "test/1/5.png";
 static char weights_path[256] = "bins/W_in_q.bin";
 static char bias_path[256] = "bins/b_q.bin";
 static char beta_path[256] = "bins/beta_q.bin";
+static char benchmark_path[256] = "test"; // Novo caminho raiz do benchmark
 
 // Flags de controle de estado
 static int hardware_init = 0;
@@ -79,7 +80,7 @@ static int carregar_png(const char *caminho, uint8_t *buffer_destino)
         return -1;
     }
 
-    // Validação das dimens~pes das imagens 28x828
+    // Validação das dimensões das imagens 28x28
     if (largura != 28 || altura != 28)
     {
         printf("[ERRO PNG] Dimensoes invalidas: %dx%d. A imagem DEVE ser 28x28.\n", largura, altura);
@@ -133,6 +134,27 @@ static void inferencia_completa(void)
     printf("\n>>> Digito predito: %d <<<\n\n", digito);
 }
 
+// Função para aplicar suavização (blur) imitando as bordas em tons de cinza do MNIST
+static void aplicar_blur(uint8_t* imagem) {
+    uint8_t temp[784] = {0};
+    for (int y = 0; y < 28; y++) {
+        for (int x = 0; x < 28; x++) {
+            int soma = 0, count = 0;
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int ny = y + dy, nx = x + dx;
+                    if (ny >= 0 && ny < 28 && nx >= 0 && nx < 28) {
+                        soma += imagem[ny * 28 + nx];
+                        count++;
+                    }
+                }
+            }
+            temp[y * 28 + x] = soma / count;
+        }
+    }
+    for (int i = 0; i < 784; i++) imagem[i] = temp[i];
+}
+
 // Função de inferência para o modo desenho (BRAM já carregada)
 static void inferencia_do_desenho(uint8_t *imagem_buffer)
 {
@@ -140,9 +162,27 @@ static void inferencia_do_desenho(uint8_t *imagem_buffer)
     limpar();
     printf("[OK] Reset e limpeza aplicados ao hardware\n");
 
+    // Aplica o filtro de suavização para aproximar o traço do mouse ao padrão do MNIST
+    aplicar_blur(imagem_buffer);
+
     send_image(imagem_buffer);
     printf("[OK] Imagem desenhada enviada ao coprocessador\n");
 
+    if (carregar_arquivo(weights_path, weights_buffer, W_IN_BYTES) != 0)
+        return;
+    send_weights(weights_buffer, W_IN_COUNT);
+    printf("[OK] Pesos enviados\n");
+
+    if (carregar_arquivo(bias_path, bias_buffer, B_BYTES) != 0)
+        return;
+    send_bias(bias_buffer, B_COUNT);
+    printf("[OK] Bias enviado\n");
+
+    if (carregar_arquivo(beta_path, beta_buffer, BETA_BYTES) != 0)
+        return;
+    send_beta(beta_buffer, BETA_COUNT);
+    printf("[OK] Beta enviado\n");
+    
     send_start();
     printf("[OK] Inferencia iniciada, aguardando hardware...\n");
 
@@ -158,8 +198,7 @@ dado que o canvas já está sendo exibido em tempo real pelo modo desenho */
 // Função para o Modo de Validação / Benchmark Automatizado
 static void executar_benchmark(void)
 {
-    char pasta_base[256] = "test";
-    printf("--------------- INICIANDO MODO BENCHMARK / VALIDAÇÃO ---------------\n");
+    printf("\n--------------- INICIANDO MODO BENCHMARK / VALIDAÇÃO ---------------\n");
     if (carregar_arquivo(weights_path, weights_buffer, W_IN_BYTES) != 0 ||
         carregar_arquivo(bias_path, bias_buffer, B_BYTES) != 0 ||
         carregar_arquivo(beta_path, beta_buffer, BETA_BYTES) != 0)
@@ -179,10 +218,10 @@ static void executar_benchmark(void)
     int total_por_digito[10] = {0};
 
     // Aloca dinamicamente espaço para até 10000 latências
-    // O CSV é aberto em modo "w" (cria ou sobrescreve)
-    // O header define as coluna
     double *latencias = malloc(10000 * sizeof(double));
     double soma_latencias = 0.0;
+    
+    // Abertura do arquivo de log tabular (CSV)
     FILE *csv_log = fopen("benchmark_log.csv", "w");
     if (!csv_log)
     {
@@ -191,17 +230,27 @@ static void executar_benchmark(void)
         return;
     }
 
-    // Força a planilha a quebrar as células usando a vírgula automaticamente
+    // Abertura do arquivo de sumário estatístico (TXT)
+    FILE *txt = fopen("sumario.txt", "w");
+    if (!txt)
+    {
+        printf("[ERRO] Nao foi possivel criar o arquivo de txt TXT.\n");
+        fclose(csv_log);
+        free(latencias);
+        return;
+    }
+
+    // O header define estritamente as colunas do CSV
     fprintf(csv_log, "Caminho_Imagem,Gabarito,Predicao,Resultado,Latencia_us\n");
 
     struct timeval t_ini_global, t_fim_global;
     gettimeofday(&t_ini_global, NULL);
 
-    // Itera pelas pastas test/0 a test/9
+    // Itera pelas pastas benchmark_path/0 a benchmark_path/9
     for (int digito_atual = 0; digito_atual <= 9; digito_atual++)
     {
         char caminho_subpasta[512];
-        sprintf(caminho_subpasta, "%s/%d", pasta_base, digito_atual);
+        sprintf(caminho_subpasta, "%s/%d", benchmark_path, digito_atual);
 
         DIR *dir = opendir(caminho_subpasta);
         if (!dir)
@@ -257,7 +306,7 @@ static void executar_benchmark(void)
                     acertos_por_digito[digito_atual]++;
                 }
 
-                // Registros no arquivo CSV
+                // Registros no arquivo CSV (Apenas linhas puras de dados)
                 fprintf(csv_log, "%s,%d,%d,%s,%.2f\n",
                         caminho_completo_img,
                         digito_atual,
@@ -275,6 +324,7 @@ static void executar_benchmark(void)
     {
         printf("[ERRO] Nenhuma imagem valida foi processada no benchmark.\n");
         fclose(csv_log);
+        fclose(txt);
         free(latencias);
         return;
     }
@@ -292,8 +342,8 @@ static void executar_benchmark(void)
     }
     double desvio_padrao = sqrt(soma_variancia / total_imagens);
 
-    // Exibição das métricas
-    printf("--------------- RESULTADOS DO BENCHMARK ---------------\n");
+    // Exibição das métricas no terminal
+    printf("\n\n--------------- RESULTADOS DO BENCHMARK ---------------\n");
     printf("Total de imagens processadas: %d\n", total_imagens);
     printf("Acuracia Global: %.2f%%\n", acuracia_global);
     printf("Throughput Medio: %.2f imagens/segundo\n", throughput);
@@ -314,25 +364,35 @@ static void executar_benchmark(void)
         }
     }
 
-    // Formatação do sumário com as métricas
-    fprintf(csv_log, "\n\n   SUMARIO ESTATISTICO    \n");
-    fprintf(csv_log, "Total Imagens,%d\n", total_imagens);
-    fprintf(csv_log, "Acuracia Global (%%),%.2f\n", acuracia_global);
-    fprintf(csv_log, "Throughput (img/s),%.2f\n", throughput);
-    fprintf(csv_log, "Latencia Media (us),%.2f\n", latencia_media);
-    fprintf(csv_log, "Desvio Padrao (us),%.2f\n", desvio_padrao);
+    // Gravação das métricas estruturadas no arquivo .TXT
+    fprintf(txt, "Total de Imagens Processadas: %d\n", total_imagens);
+    fprintf(txt, "Acuracia Global: %.2f%%\n", acuracia_global);
+    fprintf(txt, "Throughput Medio: %.2f img/s\n", throughput);
+    fprintf(txt, "Latencia Media: %.2f us\n", latencia_media);
+    fprintf(txt, "Desvio Padrao da Latencia: %.2f us\n", desvio_padrao);
+    fprintf(txt, "\n\n          ACURACIA DETALHADA POR DIGITO:          \n");
 
     for (int i = 0; i <= 9; i++)
     {
         if (total_por_digito[i] > 0)
         {
-            fprintf(csv_log, "Acuracia Digito %d (%%),%.2f\n", i, ((double)acertos_por_digito[i] / total_por_digito[i]) * 100.0);
+            double acuracia_digito = ((double)acertos_por_digito[i] / total_por_digito[i]) * 100.0;
+            fprintf(txt, "Digito %d: %3d/%3d acertos -> Metrica: %.2f%%\n", 
+                    i, acertos_por_digito[i], total_por_digito[i], acuracia_digito);
+        }
+        else
+        {
+            fprintf(txt, "  Digito %d: Nenhuma imagem encontrada.\n", i);
         }
     }
 
+    // Fecha os arquivos de forma independente e limpa a memória
     fclose(csv_log);
-    free(latencias); // Obrigatório porque latencias foi alocado com malloc (não é liberado automaticamente)
-    printf("[OK] Log detalhado salvo em: benchmark_log.csv\n\n");
+    fclose(txt);
+    free(latencias); 
+
+    printf("\n[OK] Log salvo em: benchmark_log.csv\n");
+    printf("[OK] txt estatistico salvo em: sumario.txt\n\n");
 }
 
 // Exibição do menu
@@ -351,6 +411,7 @@ static void exibir_menu(void)
     printf("  [10] Alterar caminho dos pesos (atual: %s)\n", weights_path);
     printf("  [11] Alterar caminho do bias (atual: %s)\n", bias_path);
     printf("  [12] Alterar caminho do beta (atual: %s)\n", beta_path);
+    printf("  [13] Alterar caminho raiz do benchmark (atual: %s)\n", benchmark_path);
     printf("  [0] Sair\n");
     printf("\nNumero da opcao desejada: ");
 }
@@ -368,7 +429,6 @@ int main(void)
         hardware_init = 1;
         vga_reset();
         vga_limpar_tela(0, 0, 0);
-        printf("[OK] Coprocessador e Controlador VGA prontos para uso.\n");
     }
     else
     {
@@ -383,9 +443,24 @@ int main(void)
         // Validação da entrada fornecida pelo usuário
         if (scanf("%d", &opcao) != 1)
         {
-            while (getchar() != '\n')
-                ;
+            while (getchar() != '\n');
             printf("[ERRO] Entrada invalida. Digite um numero.\n");
+            continue;
+        }
+
+        // Captura e invalida qualquer resíduo na mesma linha (ex: "7.5" ou "7abc")
+        char c_extra;
+        int entrada_suja = 0;
+        while ((c_extra = getchar()) != '\n' && c_extra != EOF)
+        {
+            if (c_extra != ' ' && c_extra != '\t')
+            {
+                entrada_suja = 1;
+            }
+        }
+        if (entrada_suja)
+        {
+            printf("[ERRO] Entrada invalida. Numeros decimais ou caracteres extras nao sao permitidos.\n");
             continue;
         }
 
@@ -441,7 +516,7 @@ int main(void)
             break;
 
         case 6:
-            printf("\n>>> Valor atual no barramento de saida: %d <<<\n\n", ler_resultado());
+            printf("\n>>> Valor authual no barramento de saida: %d <<<\n\n", ler_resultado());
             break;
 
         case 7:
@@ -457,7 +532,7 @@ int main(void)
         case 9:
             printf("Novo caminho da imagem: ");
             scanf("%255s", image_path);
-            printf("[OK] Caminho da imagem atualizado.\n");
+            printf("[OK] Caminho da imagem updated.\n");
             if (carregar_png(image_path, image_buffer) == 0)
             {
                 vga_desenhar_imagem_mnist(image_buffer);
@@ -481,6 +556,12 @@ int main(void)
             printf("Novo caminho do beta: ");
             scanf("%255s", beta_path);
             printf("[OK] Caminho do beta atualizado.\n");
+            break;
+            
+        case 13:
+            printf("Novo caminho raiz do benchmark: ");
+            scanf("%255s", benchmark_path);
+            printf("[OK] Caminho raiz do benchmark updated.\n");
             break;
 
         default:
