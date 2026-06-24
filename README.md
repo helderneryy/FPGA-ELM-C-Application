@@ -104,7 +104,7 @@ IMG
 
 Ao longo do Marco 3, algumas decisões de projeto foram tomadas para que essa integração funcionasse de forma estável. O driver do IP-Core VGA foi implementado em C em vez de Assembly porque lida com lógica mais complexa, como loops de renderização, leitura de dispositivos de entrada e cálculos de mapeamento de coordenadas. Dessa forma, o Assembly ficou restrito à comunicação direta com o hardware via MMIO, que é onde ele se destaca.
 
-Para leitura de imagens PNG, a escolha foi a biblioteca *stb_image.h*, um arquivo único que não exige instalação de pacotes externos na placa. Ela carrega a imagem, converte automaticamente para escala de cinza e entrega os 784 bytes prontos para o co-processador. A comunicação com o IP-Core VGA seguiu o mesmo padrão de projeto do co-processador, usando três PIOs independentes na ponte Lightweight HPS-FPGA: um para os dados do pixel empacotados em 32 bits, um para os sinais de controle e um para o sinal de retorno *done*.
+Para leitura de imagens PNG, a escolha foi a biblioteca *stb_image.h*, um arquivo único que não exige instalação de pacotes externos na placa. Ela carrega a imagem, extrai apenas os valores dos pixels descartando os metadados do formato PNG, e entrega os 784 bytes prontos para o co-processador. A comunicação com o IP-Core VGA seguiu o mesmo padrão de projeto do co-processador, usando três PIOs independentes na ponte Lightweight HPS-FPGA: um para os dados do pixel empacotados em 32 bits, um para os sinais de controle e um para o sinal de retorno *done*.
 
 Em ambos os modos de operação, a escala de exibição foi fixada em 8x, ampliando a imagem de 28×28 para 224×224 pixels na tela. Esse fator único simplifica o código e garante que a mesma resolução visual seja usada tanto na exibição de arquivos PNG quanto no canvas de desenho. O mapeamento matemático garante que o canvas exibido na tela e a matriz 28×28 enviada ao co-processador estejam sempre em sincronia, sem distorções.
 
@@ -255,6 +255,20 @@ Como melhorias futuras, o sistema poderia ser expandido em diversas direções. 
 <details>
 <summary><h2> 11. Referências</h2></summary>
 
-LINKS
+Co-processador ELM e Controladora VGA. Disponível em: https://github.com/DestinyWolf/Problema_SD_2026_1
+
+Driver Linux em Assembly — Marco 2. Disponível em: https://github.com/helderneryy/FPGA-ELM-Linux-Driver
+
+Biblioteca stb_image.h — Leitura de imagens PNG. Disponível em: https://github.com/nothings/stb
+
+Dataset MNIST — Imagens de dígitos manuscritos usadas nos testes e benchmark. Disponível em: https://www.kaggle.com/datasets/hojjatk/mnist-dataset
+
+DE1-SoC User Manual — Manual da placa, periféricos e VGA. Disponível em: https://people.ece.cornell.edu/land/courses/ece5760/DE1_SOC/DE1-SoC_User_manualv.1.2.2_revE.pdf
+
+Cyclone V Hard Processor System Technical Reference Manual — Ponte Lightweight, MMIO e bridges HPS-FPGA. Disponível em: https://www.intel.com/content/www/us/en/docs/programmable/683126/21-2/hard-processor-system-technical-reference.html
+
+ARM Cortex-A9 Technical Reference Manual — Processador usado no HPS da DE1-SoC. Disponível em: https://developer.arm.com/documentation/ddi0388/latest/
+
+VGA Signal Timing — Especificação dos sinais de vídeo VGA. Disponível em: https://web.mit.edu/6.111/www/s2004/NEWKIT/vga.shtml
 
 </details>
