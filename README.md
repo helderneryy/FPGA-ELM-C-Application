@@ -283,7 +283,11 @@ Esta seção apresenta alguns registros do processo de desenvolvimento, organiza
 
 Uma das primeiras metas foi estabelecer a comunicação com o IP-Core VGA e conseguir exibir um dígito na tela do monitor. Após configurar o mapeamento dos registradores e implementar o empacotamento dos pixels, o primeiro dígito do dataset MNIST apareceu na tela, confirmando que o pipeline de dados entre a aplicação e o controlador VGA estava funcional:
 
+![Primeira exibição VGA](imagens/imagem1.jpg)
+
 A meta seguinte foi implementar a captura do mouse e o modo de desenho interativo. O objetivo era permitir que o usuário traçasse dígitos diretamente no canvas e os visualizasse em tempo real. A imagem abaixo mostra um dos primeiros testes desse modo, onde um dígito foi desenhado com o mouse sobre o canvas de 224×224 pixels:
+
+![Primeiro teste do modo desenho](imagens/imagem2.jpg)
 
 Essa abordagem incremental, guiada pelas metas das sessões tutoriais, permitiu identificar e corrigir problemas isoladamente antes que eles se propagassem para o sistema completo.
 
