@@ -32,12 +32,13 @@
 - [7. Testes e Validação](#7-testes-e-validação)
 - [8. Resultados](#8-resultados)
 - [9. Uso de IA no Projeto](#9-uso-de-ia-no-projeto)
-- [10. Conclusão](#10-conclusão)
-- [11. Referências](#11-referências)
+- [10. Registro de Desenvolvimento](#10-registro-de-desenvolvimento)
+- [11. Conclusão](#11-conclusão)
+- [12. Referências](#12-referências)
 <details>
 <summary><h2> 1. Sobre o Projeto</h2></summary>
 
-Este projeto foi desenvolvido como parte do Problema 2026.1 da disciplina Sistemas Digitais (TEC499) da Universidade Estadual de Feira de Santana (UEFS). O objetivo central é construir um classificador de imagens de dígitos numéricos embarcado em um SoC heterogêneo (ARM + FPGA), conectando na prática os conceitos de arquitetura de computadores, aceleração por hardware e interface sistema operacional/hardware.
+Este projeto foi desenvolvido como parte do Problema 2026.1 da disciplina Sistemas Digitais (TEC499) da Universidade Estadual de Feira de Santana (UEFS). A disciplina adota a metodologia de Aprendizagem Baseada em Problemas, onde os alunos desenvolvem soluções de forma progressiva ao longo de sessões tutoriais com metas definidas a cada encontro. O objetivo central é construir um classificador de imagens de dígitos numéricos embarcado em um SoC heterogêneo (ARM + FPGA), conectando na prática os conceitos de arquitetura de computadores, aceleração por hardware e interface sistema operacional/hardware.
 
 O projeto é construído de forma progressiva ao longo de três marcos, onde cada um expande o anterior: o primeiro estabelece o núcleo de inferência em hardware, o segundo integra esse núcleo ao sistema operacional Linux via driver em Assembly, e o terceiro entrega a aplicação final com interface completa para o usuário. Este repositório documenta o sistema completo, com foco especial no Marco 3.
 
@@ -276,7 +277,20 @@ Além disso, a IA foi utilizada como ferramenta de consulta ao longo do desenvol
 </details>
 
 <details>
-<summary><h2> 10. Conclusão</h2></summary>
+<summary><h2> 10. Registro de Desenvolvimento</h2></summary>
+
+Esta seção apresenta alguns registros do processo de desenvolvimento, organizados a partir das metas definidas nas sessões tutoriais da disciplina. A cada sessão, objetivos específicos eram estabelecidos para guiar o progresso incremental do projeto.
+
+Uma das primeiras metas foi estabelecer a comunicação com o IP-Core VGA e conseguir exibir um dígito na tela do monitor. Após configurar o mapeamento dos registradores e implementar o empacotamento dos pixels, o primeiro dígito do dataset MNIST apareceu na tela, confirmando que o pipeline de dados entre a aplicação e o controlador VGA estava funcional:
+
+A meta seguinte foi implementar a captura do mouse e o modo de desenho interativo. O objetivo era permitir que o usuário traçasse dígitos diretamente no canvas e os visualizasse em tempo real. A imagem abaixo mostra um dos primeiros testes desse modo, onde um dígito foi desenhado com o mouse sobre o canvas de 224×224 pixels:
+
+Essa abordagem incremental, guiada pelas metas das sessões tutoriais, permitiu identificar e corrigir problemas isoladamente antes que eles se propagassem para o sistema completo.
+
+</details>
+
+<details>
+<summary><h2> 11. Conclusão</h2></summary>
 
 O projeto atingiu seu objetivo de construir um sistema embarcado completo para classificação de dígitos numéricos, integrando hardware dedicado, driver de comunicação e aplicação de usuário em uma única plataforma SoC. Ao longo dos três marcos, o sistema evoluiu de um co-processador isolado em simulação até uma aplicação 
 funcional com três modos de operação, saída visual via VGA e métricas de desempenho automatizadas.
@@ -296,7 +310,7 @@ Como melhorias futuras, o sistema poderia ser expandido em diversas direções. 
 </details>
 
 <details>
-<summary><h2> 11. Referências</h2></summary>
+<summary><h2> 12. Referências</h2></summary>
 
 Co-processador ELM e Controladora VGA. Disponível em: https://github.com/DestinyWolf/Problema_SD_2026_1
 
